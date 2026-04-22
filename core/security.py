@@ -1,10 +1,11 @@
 import re
 
-FORBIDDEN = ["DROP", "DELETE", "UPDATE", "INSERT", "ALTER", "TRUNCATE"]
+# Word-boundary match prevents false positives like "updated_at" triggering UPDATE
+FORBIDDEN = r'\b(DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|EXEC|EXECUTE)\b'
+
 
 def is_safe_sql(sql: str) -> bool:
-    sql_upper = sql.upper()
-    return not any(word in sql_upper for word in FORBIDDEN)
+    return not re.search(FORBIDDEN, sql, re.IGNORECASE)
 
 
 def extract_sql(text: str) -> str:

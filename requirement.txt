@@ -1,0 +1,27 @@
+# Core
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-dotenv>=1.0.0
+sqlalchemy>=2.0.0
+
+# LangChain base
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-community>=0.2.0
+
+# LLM providers — install only what you need
+langchain-google-genai>=1.0.0   # Gemini  (LLM_PROVIDER=gemini)
+# langchain-openai>=0.1.0       # OpenAI  (LLM_PROVIDER=openai)
+# langchain-anthropic>=0.1.0    # Anthropic (LLM_PROVIDER=anthropic)
+# langchain-ollama>=0.1.0       # Ollama  (LLM_PROVIDER=ollama)
+
+# Database drivers — install only what you need
+# psycopg2-binary>=2.9.0        # PostgreSQL
+# pymysql>=1.1.0                # MySQL
+# pyodbc>=5.0.0                 # MSSQL
+
+# Frontend
+streamlit>=1.35.0
+plotly>=5.22.0
+pandas>=2.2.0
+requests>=2.31.0

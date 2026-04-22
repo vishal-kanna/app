@@ -126,6 +126,117 @@ class QueryEngine:
             "dashboard": dashboard,
         }
 
+    def generate_dashboard(self, objective: str = "Auto-generate an executive operations dashboard") -> dict:
+        """
+        Plug-and-play dashboard bootstrap:
+          schema -> widget SQL spec -> safe execution -> dashboard payload
+        """
+        raw_spec = self.sql_agent.generate_dashboard_spec(objective=objective, db=self.db)
+        widgets_spec = raw_spec.get("widgets", []) if isinstance(raw_spec, dict) else []
+
+        if not widgets_spec:
+            return {
+                "error": "Dashboard spec generation failed or returned no widgets.",
+                "objective": objective,
+                "spec": raw_spec,
+            }
+
+        rendered_widgets = []
+        executed_count = 0
+
+        for idx, spec in enumerate(widgets_spec[:7]):
+            sql = str(spec.get("sql", "")).strip()
+            w_type = spec.get("type", "table")
+            title = spec.get("title", f"Widget {idx + 1}")
+            fields = spec.get("fields", {}) if isinstance(spec.get("fields"), dict) else {}
+
+            if not sql:
+                rendered_widgets.append({
+                    "type": "insight_card",
+                    "title": title,
+                    "data": ["Skipped: no SQL provided in generated spec."],
+                    "meta": {
+                        "confidence": spec.get("confidence", 0.0),
+                        "notes": spec.get("notes", []),
+                    },
+                })
+                continue
+
+            if not is_safe_sql(sql):
+                rendered_widgets.append({
+                    "type": "insight_card",
+                    "title": title,
+                    "data": ["Skipped: unsafe SQL detected in generated widget."],
+                    "sql": sql,
+                    "meta": {
+                        "confidence": spec.get("confidence", 0.0),
+                        "notes": spec.get("notes", []),
+                    },
+                })
+                continue
+
+            try:
+                raw_result = self.db.run(sql)
+                result = self._parse_result(raw_result, sql)
+                viz = self._normalize_viz(
+                    {
+                        "type": w_type,
+                        "x": fields.get("x"),
+                        "y": fields.get("y"),
+                        "title": title,
+                    },
+                    result,
+                )
+
+                widget = {
+                    "type": viz["type"],
+                    "title": title,
+                    "data": result,
+                    "mapping": {
+                        "x": viz.get("x"),
+                        "y": viz.get("y"),
+                    },
+                    "sql": sql,
+                    "meta": {
+                        "confidence": spec.get("confidence", 0.0),
+                        "notes": spec.get("notes", []),
+                    },
+                }
+
+                if self._is_single_value(result):
+                    raw_val = list(result[0].values())[0]
+                    widget["type"] = "kpi"
+                    widget["value"] = _format_kpi_value(raw_val)
+                    widget["raw_value"] = raw_val
+
+                rendered_widgets.append(widget)
+                executed_count += 1
+            except Exception as e:
+                rendered_widgets.append({
+                    "type": "insight_card",
+                    "title": title,
+                    "data": [f"Execution failed: {str(e)}"],
+                    "sql": sql,
+                    "meta": {
+                        "confidence": spec.get("confidence", 0.0),
+                        "notes": spec.get("notes", []),
+                    },
+                })
+
+        return {
+            "objective": objective,
+            "intent": raw_spec.get("intent", "Auto-generated dashboard"),
+            "assumptions": raw_spec.get("assumptions", []),
+            "globalFilters": raw_spec.get("globalFilters", []),
+            "risks": raw_spec.get("risks", []),
+            "nextPrompts": raw_spec.get("nextPrompts", []),
+            "dashboard": {"widgets": rendered_widgets},
+            "stats": {
+                "widgets_requested": min(len(widgets_spec), 7),
+                "widgets_executed": executed_count,
+            },
+        }
+
     # ------------------------------------------------------------------
     # RESULT PARSING
     # ------------------------------------------------------------------

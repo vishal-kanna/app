@@ -9,6 +9,7 @@ Supported providers:
 """
 
 import os
+import httpx
 from dotenv import load_dotenv
 from langchain_core.language_models.chat_models import BaseChatModel
 
@@ -21,9 +22,30 @@ from core.config import (
     OPENAI_API_KEY,
     ANTHROPIC_API_KEY,
     OLLAMA_BASE_URL,
+    DISABLE_SSL_VERIFY,
 )
 
 load_dotenv()
+
+# ── Corporate SSL bypass ───────────────────────────────────────────────
+# google-genai uses httpx internally. When behind a corporate proxy that
+# replaces TLS certs, we monkey-patch httpx so every client it creates
+# skips certificate verification. Only active when DISABLE_SSL_VERIFY=true.
+if DISABLE_SSL_VERIFY:
+    _original_client_init = httpx.Client.__init__
+    _original_async_client_init = httpx.AsyncClient.__init__
+
+    def _patched_client_init(self, *args, **kwargs):
+        kwargs["verify"] = False
+        _original_client_init(self, *args, **kwargs)
+
+    def _patched_async_client_init(self, *args, **kwargs):
+        kwargs["verify"] = False
+        _original_async_client_init(self, *args, **kwargs)
+
+    httpx.Client.__init__ = _patched_client_init
+    httpx.AsyncClient.__init__ = _patched_async_client_init
+    print("⚠️  SSL verification disabled (DISABLE_SSL_VERIFY=true)")
 
 
 def get_llm(
@@ -73,7 +95,6 @@ def _build_gemini(model: str) -> BaseChatModel:
         from langchain_google_genai import ChatGoogleGenerativeAI
     except ImportError:
         raise ImportError("Run: pip install langchain-google-genai")
-    print(GOOGLE_API_KEY)
     return ChatGoogleGenerativeAI(
         model=model,
         temperature=0,

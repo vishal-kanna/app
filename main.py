@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
     llm        = get_llm(provider=LLM_PROVIDER, model=MODEL_NAME)
 
     # Store metadata so GET /config can report what's active
-    # app.state.db_dialect   = db_manager.dialect
+    app.state.db_dialect   = db_manager.dialect
     app.state.llm_provider = LLM_PROVIDER
     app.state.llm_model    = MODEL_NAME or PROVIDER_DEFAULTS.get(LLM_PROVIDER, "")
 

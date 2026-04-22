@@ -26,6 +26,10 @@ class QueryRequest(BaseModel):
     question: str
 
 
+class DashboardGenerateRequest(BaseModel):
+    objective: Optional[str] = "Auto-generate an executive operations dashboard"
+
+
 class ConfigRequest(BaseModel):
     db_url:   Optional[str] = None   # e.g. "postgresql://user:pass@host/db"
     provider: Optional[str] = None   # "gemini" | "openai" | "anthropic" | "ollama"
@@ -128,5 +132,11 @@ def create_routes() -> APIRouter:
     @router.post("/query")
     def query(req: QueryRequest, request: Request):
         return request.app.state.query_engine.run(req.question)
+
+    # ── Dashboard bootstrap (plug-and-play) ───────────────────────────
+    @router.post("/dashboard/generate")
+    def generate_dashboard(req: DashboardGenerateRequest, request: Request):
+        objective = (req.objective or "Auto-generate an executive operations dashboard").strip()
+        return request.app.state.query_engine.generate_dashboard(objective=objective)
 
     return router

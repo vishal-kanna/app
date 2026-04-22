@@ -38,3 +38,8 @@ SUPPORTED_PROVIDERS   = list(PROVIDER_DEFAULTS.keys())
 
 # Supported SQLAlchemy dialects (used to validate user-supplied DB URLs)
 SUPPORTED_DB_DIALECTS = ["sqlite", "postgresql", "mysql", "mssql", "bigquery"]
+
+# ── Corporate network SSL bypass ───────────────────────────────────────
+# Set DISABLE_SSL_VERIFY=true in .env when behind a corporate proxy that
+# intercepts TLS (e.g. HPE Zscaler / internal CA). Never enable in prod.
+DISABLE_SSL_VERIFY = os.getenv("DISABLE_SSL_VERIFY", "false").lower() == "true"

@@ -1,7 +1,7 @@
 import re
 
 # Word-boundary match prevents false positives like "updated_at" triggering UPDATE
-FORBIDDEN = r'\b(DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|EXEC|EXECUTE)\b'
+FORBIDDEN = r'\b(DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|EXEC|EXECUTE|CREATE|GRANT|REVOKE|MERGE|REPLACE|CALL)\b'
 
 
 def is_safe_sql(sql: str) -> bool:

@@ -148,7 +148,7 @@ with st.sidebar:
     st.caption("Restart the API to revert to `.env` defaults.")
 
 
-# ── Main — query input ─────────────────────────────────────────────────
+# ── Main — question mode (existing) ───────────────────────────────────
 st.caption("Ask a question about your database in plain English.")
 
 question = st.text_input(
@@ -156,7 +156,7 @@ question = st.text_input(
     placeholder="e.g. Show me total revenue by region",
 )
 
-if st.button("Run", type="primary") and question.strip():
+if st.button("Run Question", type="primary") and question.strip():
     with st.spinner("Generating SQL and insights..."):
         try:
             res  = requests.post(
@@ -185,3 +185,65 @@ if st.button("Run", type="primary") and question.strip():
     else:
         for widget in widgets:
             _render_widget(widget)
+
+
+# ── Main — plug-and-play auto dashboard mode ─────────────────────────
+st.divider()
+st.subheader("Auto Generate Dashboard")
+st.caption("Generate a full multi-widget dashboard from schema with no manual query.")
+
+objective = st.text_input(
+    label="Dashboard objective",
+    value="Generate a weekly operations dashboard with KPI, trend, breakdown, and detail table",
+)
+
+if st.button("Auto Generate Dashboard"):
+    with st.spinner("Generating dashboard from schema..."):
+        try:
+            res = requests.post(
+                f"{API_URL}/dashboard/generate",
+                json={"objective": objective.strip()},
+                timeout=120,
+            )
+            data = res.json()
+        except Exception as e:
+            st.error(f"Could not reach the API: {e}")
+            st.stop()
+
+    if "error" in data:
+        st.error(data["error"])
+        st.json(data)
+        st.stop()
+
+    stats = data.get("stats", {})
+    if stats:
+        st.caption(
+            "Widgets executed: "
+            f"{stats.get('widgets_executed', 0)} / {stats.get('widgets_requested', 0)}"
+        )
+
+    if data.get("assumptions"):
+        with st.expander("Assumptions", expanded=False):
+            for item in data.get("assumptions", []):
+                st.markdown(f"- {item}")
+
+    if data.get("risks"):
+        with st.expander("Risks", expanded=False):
+            for item in data.get("risks", []):
+                st.markdown(f"- {item}")
+
+    widgets = data.get("dashboard", {}).get("widgets", [])
+    if not widgets:
+        st.warning("No widgets returned.")
+        st.json(data)
+    else:
+        for widget in widgets:
+            if widget.get("sql"):
+                with st.expander(f"SQL - {widget.get('title', 'Widget')}", expanded=False):
+                    st.code(widget.get("sql", ""), language="sql")
+            _render_widget(widget)
+
+    if data.get("nextPrompts"):
+        st.subheader("Suggested follow-up prompts")
+        for item in data.get("nextPrompts", []):
+            st.markdown(f"- {item}")
